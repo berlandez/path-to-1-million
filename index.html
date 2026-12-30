@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Path to $1 Million</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #facc15;
+    --accent-dark: #ca8a04;
+    --green: #16a34a;
+    --red: #dc2626;
+    --blue: #2563eb;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+    background: #0b1220;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex; justify-content: center; align-items: center;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #app {
+    position: relative;
+    width: 100%; max-width: 375px;
+    height: 100%; height: 100dvh; max-height: 812px;
+    background: #38bdf8;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  @media (min-width: 420px) {
+    #app { border-radius: 24px; height: 94vh; }
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* HUD */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0;
+    background: rgba(15,23,42,0.94);
+    color: #fff;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 0;
+    z-index: 10;
+    border-bottom: 2px solid #1e293b;
+  }
+  .hud-row {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 6px; font-size: 12px; font-weight: 600;
+  }
+  .hud-stat {
+    background: rgba(255,255,255,0.08);
+    padding: 4px 7px; border-radius: 8px;
+    flex: 1; text-align: center;
+  }
+  .hud-stat span { display: block; font-size: 9px; color: #94a3b8; font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; }
+  .hud-stat strong { font-size: 13px; color: #f8fafc; }
+  .hud-stat.cash strong { color: #4ade80; }
+  .hud-stat.inv strong { color: #60a5fa; }
+  #muteBtn {
+    background: rgba(255,255,255,0.12); border: none; color: #fff;
+    width: 34px; height: 34px; border-radius: 8px; font-size: 15px;
+    cursor: pointer; flex-shrink: 0;
+  }
+  #paceBar {
+    margin: 7px -10px 0;
+    background: var(--accent);
+    color: #1e293b;
+    font-size: 11.5px; font-weight: 800;
+    text-align: center;
+    padding: 5px 8px;
+    letter-spacing: -0.1px;
+  }
+
+  /* Bottom Controls */
+  #bottomBar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 10px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none; z-index: 10;
+  }
+  #joystickZone {
+    width: 116px; height: 116px;
+    border-radius: 50%;
+    background: rgba(15,23,42,0.34);
+    border: 2px solid rgba(255,255,255,0.6);
+    position: relative;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #joystickKnob {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.92);
+    border: 2px solid #0f172a;
+    position: absolute;
+    left: 33px; top: 33px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+    pointer-events: none;
+  }
+  .action-stack {
+    display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+    pointer-events: auto;
+  }
+  .btn {
+    border: none; border-radius: 13px;
+    min-height: 42px;
+    padding: 10px 15px;
+    font-size: 13.5px; font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.22);
+    transition: transform 0.08s;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.22); }
+  .btn-go { background: #22c55e; color: #fff; font-size: 14px; padding: 11px 16px; }
+  .btn-phone { background: #6366f1; color: #fff; }
+  .btn-year { background: var(--accent); color: #0f172a; }
+  .btn-secondary { background: #e2e8f0; color: #0f172a; box-shadow: none; }
+  .btn-blue { background: #2563eb; color: #fff; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .hidden { display: none !important; }
+
+  /* Subtle top-right quick buttons */
+  #miniControls {
+    position: absolute; top: calc(82px + env(safe-area-inset-top, 0px)); right: 10px;
+    display: flex; flex-direction: column; gap: 6px; z-index: 9;
+  }
+  .mini-btn {
+    background: rgba(15,23,42,0.78); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 9px; min-height: 32px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Modal / Overlays */
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(15,23,42,0.74);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    display: flex; justify-content: center; align-items: center;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+  }
+  .card {
+    background: var(--panel);
+    color: var(--ink);
+    width: 100%; max-height: 92%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  .card h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.2; }
+  .card h3 { margin: 12px 0 6px; font-size: 14px; color: #334155; }
+  .card p { margin: 6px 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .choice-btn {
+    display: block; width: 100%; text-align: left;
+    background: #f8fafc; border: 2px solid #cbd5e1;
+    border-radius: 12px; padding: 10px 12px; margin: 8px 0;
+    cursor: pointer; color: var(--ink);
+  }
+  .choice-btn:hover { border-color: var(--blue); background: #eff6ff; }
+  .choice-btn strong { display: block; font-size: 13.5px; }
+  .choice-btn small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .item-row {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 0; gap: 8px;
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-info { flex: 1; }
+  .item-info strong { font-size: 13px; display: block; }
+  .item-info .future { font-size: 11px; color: #15803d; font-weight: 600; }
+  .item-info .gt { font-size: 10.5px; color: #7c3aed; }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .pill {
+    border: 1.5px solid #cbd5e1; background: #fff; color: #0f172a;
+    border-radius: 999px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .pill.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .buy-btn {
+    background: #0f172a; color: #fff; border: none; border-radius: 9px;
+    padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .buy-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+  .note {
+    font-size: 10px; color: #64748b; line-height: 1.35;
+    border-top: 1px solid var(--border); margin-top: 10px; padding-top: 8px;
+  }
+  .toast {
+    position: absolute; top: 90px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: #fff; padding: 7px 13px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; z-index: 40; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3); pointer-events: none;
+  }
+  .badge-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0;
+  }
+  .badge {
+    background: #f1f5f9; border-radius: 10px; padding: 7px; text-align: center;
+  }
+  .badge span { display: block; font-size: 10px; color: #64748b; }
+  .badge strong { font-size: 14px; color: #0f172a; }
+  table.summary { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 4px; }
+  table.summary th, table.summary td {
+    text-align: left; padding: 4px 2px; border-bottom: 1px solid var(--border);
+  }
+  table.summary td.num, table.summary th.num { text-align: right; }
+  .slider-box {
+    background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 10px; margin: 10px 0;
+  }
+  .slider-box input[type=range] { width: 100%; accent-color: #2563eb; }
+  .ms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; }
+  .ms { background: #fff; border-radius: 8px; padding: 5px; text-align: center; font-size: 10.5px; }
+  .ms strong { display: block; font-size: 12px; color: #1d4ed8; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Always-on HUD -->
+  <div id="hud">
+    <div class="hud-row">
+      <div class="hud-stat"><span>Age</span><strong id="hudAge">15</strong></div>
+      <div class="hud-stat cash"><span>Cash left</span><strong id="hudCash">$120</strong></div>
+      <div class="hud-stat inv"><span>Invested</span><strong id="hudInv">$0</strong></div>
+      <button id="muteBtn" title="Mute/Unmute">🔊</button>
+    </div>
+    <div id="paceBar">On pace for $1,000,000 at 59 and 3 months</div>
+  </div>
+
+  <!-- Quick secondary controls -->
+  <div id="miniControls">
+    <button class="mini-btn hidden" id="moveSavingsBtn">Savings → Invest</button>
+    <button class="mini-btn" id="startOverBtn">Start over</button>
+  </div>
+
+  <!-- Bottom touch controls -->
+  <div id="bottomBar">
+    <div id="joystickZone"><div id="joystickKnob"></div></div>
+    <div class="action-stack">
+      <button class="btn btn-go hidden" id="goInBtn">Go in</button>
+      <button class="btn btn-phone" id="phoneBtn">📱 PS Store</button>
+      <button class="btn btn-year" id="finishYearBtn">Finish the year</button>
+    </div>
+  </div>
+
+  <!-- Modal Overlay -->
+  <div id="overlay" class="overlay hidden">
+    <div class="card" id="modalCard"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== CONSTANTS & DATA ====================
+  const WORLD_W = 1400;
+  const WORLD_H = 1100;
+  const BASE_RETURN = 0.07;
+  const CRASH_DROP = -0.32;
+  const REBOUND_GAIN = 0.3422;
+
+  const BUILDINGS = [
+    { id: 'chipotle', name: 'Chipotle', x: 170, y: 210, w: 150, h: 100, color: '#9a3412', roof: '#c2410c', label: 'Chipotle', emoji: '🌯' },
+    { id: 'starbird', name: 'Starbird', x: 380, y: 210, w: 150, h: 100, color: '#b45309', roof: '#f59e0b', label: 'Starbird', emoji: '🍗' },
+    { id: 'target', name: 'Target', x: 960, y: 180, w: 220, h: 130, color: '#b91c1c', roof: '#ef4444', label: 'Target', emoji: '🎯' },
+    { id: 'pjcc', name: 'PJCC', x: 160, y: 690, w: 180, h: 120, color: '#0369a1', roof: '#0284c7', label: 'PJCC', emoji: '🏊' },
+    { id: 'lyft', name: 'Lyft Stand', x: 640, y: 470, w: 120, h: 75, color: '#a21caf', roof: '#d946ef', label: 'Lyft', emoji: '🚗' },
+    { id: 'park', name: 'Leo Ryan Park', x: 930, y: 670, w: 270, h: 200, color: '#15803d', roof: '#22c55e', label: 'Leo Ryan Park', emoji: '🌳', isPark: true }
+  ];
+
+  const FOOD_OPTIONS = {
+    chipotle: { name: 'Chipotle', unit: 15, gt: 2, freqs: [
+      { label: 'Never', perYear: 0 }, { label: '1x/mo', perYear: 12 }, { label: '2x/mo', perYear: 24 }, { label: 'Weekly', perYear: 52 }
+    ]},
+    starbird: { name: 'Starbird', unit: 18, gt: 2, freqs: [
+      { label: 'Never', perYear: 0 }, { label: '1x/mo', perYear: 12 }, { label: '2x/mo', perYear: 24 }, { label: 'Weekly', perYear: 52 }
+    ]},
+    pjcc: { name: 'PJCC vending', unit: 3, gt: 1, freqs: [
+      { label: 'Never', perYear: 0 }, { label: '1x/wk', perYear: 52 }, { label: '3x/wk', perYear: 156 }
+    ]},
+    lyft: { name: 'Lyft', unit: 12, gt: 1, freqs: [
+      { label: 'Never', perYear: 0 }, { label: '1x/mo', perYear: 12 }, { label: '1x/wk', perYear: 52 }, { label: '2x/wk', perYear: 104 }
+    ]}
+  };
+
+  const TARGET_ITEMS = [
+    { id: 'snacks', name: 'Snacks', price: 15, gt: 4 },
+    { id: 'tshirt', name: 'T-shirt', price: 15, gt: 5 },
+    { id: 'basketball', name: 'Basketball', price: 30, gt: 10 },
+    { id: 'hoodie', name: 'Hoodie', price: 35, gt: 8 },
+    { id: 'random', name: 'Random stuff', price: 60, gt: 7 }
+  ];
+
+  const PS_ITEMS = [
+    { id: 'newGame', name: 'New game', price: 70, gt: 16 },
+    { id: 'saleGame', name: 'Sale game', price: 20, gt: 10 },
+    { id: 'extras', name: 'In-game extras', price: 20, gt: 6 },
+    { id: 'online', name: 'A year of online play', price: 80, gt: 14, oncePerYear: true },
+    { id: 'console', name: 'New PlayStation', price: 500, gt: 40, onceEver: true }
+  ];
+
+  // ==================== WEB AUDIO ====================
+  let audioCtx = null;
+  let muted = false;
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  ['touchstart', 'pointerdown'].forEach(evt => {
+    window.addEventListener(evt, ensureAudio, { once: true, passive: true });
+  });
+  function tone(freq, dur, type = 'sine', vol = 0.14, delay = 0, endFreq = null) {
+    if (muted) return;
+    ensureAudio();
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+  function sfxSave() {
+    tone(784, 0.12, 'triangle', 0.14, 0);
+    tone(1046.5, 0.22, 'triangle', 0.14, 0.08);
+    tone(1318.5, 0.28, 'sine', 0.12, 0.16);
+    spawnCoins(10);
+  }
+  function sfxFanfare() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, 'triangle', 0.15, i * 0.09));
+    spawnCoins(16);
+  }
+  function sfxSpend(place) {
+    const map = {
+      chipotle: [240, 170, 'sawtooth'],
+      starbird: [260, 165, 'square'],
+      pjcc: [320, 190, 'triangle'],
+      lyft: [210, 130, 'sawtooth'],
+      target: [230, 150, 'triangle'],
+      ps: [195, 110, 'square']
+    };
+    const [a, b, ty] = map[place] || [230, 140, 'sawtooth'];
+    tone(a, 0.16, ty, 0.08, 0, a * 0.85);
+    tone(b, 0.34, ty, 0.09, 0.16, b * 0.65);
+  }
+  function sfxThunder() {
+    if (muted) return;
+    ensureAudio();
+    const len = audioCtx.sampleRate * 1.1;
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.45));
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 260;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.1);
+    src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    src.start();
+  }
+
+  // ==================== GAME STATE ====================
+  let state;
+  function defaultState() {
+    return {
+      phase: 'start', // start, play, end
+      age: 15,
+      plan: 'half', // spend18, leave, half
+      cashTotal: 120, // income + starting for this year
+      savings: 0,
+      invested: 0,
+      goodTimes: 0,
+      crashAge: Math.random() < 0.5 ? 19 : 20,
+      crashDone: false,
+      reboundLeft: 0,
+      soldInCrash: false,
+      repeating: { chipotle: 0, starbird: 0, pjcc: 0, lyft: 0 },
+      oneTimeSpentThisYear: 0,
+      parkVisitedThisYear: false,
+      hasConsole: false,
+      hasOnlineThisYear: false,
+      spentByPlace: { chipotle: 0, starbird: 0, pjcc: 0, lyft: 0, target: 0, ps: 0 },
+      futureByPlace: { chipotle: 0, starbird: 0, pjcc: 0, lyft: 0, target: 0, ps: 0 },
+      pathLog: [],
+      endMonthly: 300
+    };
+  }
+
+  const player = { x: 690, y: 610, vx: 0, vy: 0, speed: 185, facing: 0, walkT: 0 };
+  const coins = [];
+  const cars = [
+    { x: 100, y: 405, dir: 1, speed: 115, color: '#ef4444' },
+    { x: 900, y: 405, dir: 1, speed: 95, color: '#3b82f6' },
+    { x: 1200, y: 438, dir: -1, speed: 125, color: '#facc15' },
+    { x: 480, y: 438, dir: -1, speed: 100, color: '#ffffff' }
+  ];
+
+  // ==================== MATH HELPERS ====================
+  const fmt = (n) => '$' + Math.round(n).toLocaleString();
+  function futureAt65(price, age) {
+    return price * Math.pow(1 + BASE_RETURN, Math.max(0, 64 - age));
+  }
+  function repeatingCost() {
+    let sum = 0;
+    for (const k of Object.keys(FOOD_OPTIONS)) {
+      const o = FOOD_OPTIONS[k];
+      sum += o.unit * o.freqs[state.repeating[k]].perYear;
+    }
+    return sum;
+  }
+  function cashLeft() {
+    return Math.max(0, state.cashTotal - repeatingCost() - state.oneTimeSpentThisYear);
+  }
+  function formatAgeMonths(yearsFloat) {
+    if (!isFinite(yearsFloat) || yearsFloat > 120) return 'over 120 years old';
+    const y = Math.floor(yearsFloat);
+    let m = Math.round((yearsFloat - y) * 12);
+    if (m === 12) return `${y + 1}`;
+    if (m === 0) return `${y}`;
+    return `${y} and ${m} month${m === 1 ? '' : 's'}`;
+  }
+  function projectAgeForTarget(startAge, startInv, startSav, plan, annualContribAfter22, target, assumeRepeatNow = true) {
+    let inv = startInv;
+    let sav = startSav;
+    let age = startAge;
+    let reb = state.reboundLeft;
+    // Simulate remaining years to 22
+    if (assumeRepeatNow) {
+      while (age < 22) {
+        const income = 1500 + (age >= 16 ? 2500 : 0);
+        const yearlyBudget = (age === startAge) ? cashLeft() : Math.max(0, income - repeatingCost());
+        const r = reb > 0 ? REBOUND_GAIN : BASE_RETURN;
+        if (reb > 0) reb--;
+        inv *= (1 + r);
+        if (age < 18) {
+          if (plan === 'spend18') sav += yearlyBudget;
+          else if (plan === 'leave') inv += yearlyBudget;
+          else { inv += yearlyBudget / 2; sav += yearlyBudget / 2; }
+        } else {
+          inv += yearlyBudget;
+        }
+        age++;
+        if (inv + sav >= target) return age;
+      }
+    }
+    // After 22, monthly compounding toward target
+    let total = inv + sav;
+    if (total >= target) return age;
+    const monthlyR = Math.pow(1 + BASE_RETURN, 1 / 12) - 1;
+    const monthlyC = annualContribAfter22 / 12;
+    for (let m = 1; m <= 1200; m++) {
+      total = total * (1 + monthlyR) + monthlyC;
+      if (total >= target) return 22 + m / 12;
+    }
+    return Infinity;
+  }
+
+  function updateHUD() {
+    document.getElementById('hudAge').textContent = state.age;
+    document.getElementById('hudCash').textContent = fmt(cashLeft());
+    document.getElementById('hudInv').textContent = fmt(state.invested);
+    const paceAge = projectAgeForTarget(state.age, state.invested, state.savings, state.plan, 3600, 1000000, state.age < 22);
+    document.getElementById('paceBar').textContent = `On pace for $1,000,000 at ${formatAgeMonths(paceAge)}`;
+    const mvBtn = document.getElementById('moveSavingsBtn');
+    if (state.savings > 0 && state.phase === 'play') {
+      mvBtn.classList.remove('hidden');
+      mvBtn.textContent = `Savings (${fmt(state.savings)}) → Invest`;
+    } else {
+      mvBtn.classList.add('hidden');
+    }
+  }
+
+  function spawnCoins(count) {
+    for (let i = 0; i < count; i++) {
+      coins.push({
+        x: 187 + (Math.random() - 0.5) * 80,
+        y: 350 + (Math.random() - 0.5) * 40,
+        vx: (Math.random() - 0.5) * 90,
+        vy: -130 - Math.random() * 90,
+        life: 1
+      });
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+  }
+
+  // ==================== MODALS ====================
+  const overlay = document.getElementById('overlay');
+  const modalCard = document.getElementById('modalCard');
+  function openModal(html) {
+    modalCard.innerHTML = html;
+    overlay.classList.remove('hidden');
+  }
+  function closeModal() {
+    overlay.classList.add('hidden');
+    updateHUD();
+  }
+
+  function showStartModal() {
+    openModal(`
+      <h2>Path to $1 Million 💰</h2>
+      <p>Hey <strong>Benjamin</strong>! You're <strong>15</strong> in Foster City, CA with <strong>$120</strong>. From 15 to 21, every dollar you spend or invest changes when you hit $1,000,000.</p>
+      <p><strong>Do you want to spend this by the time you're 18, or leave it alone into your 20s?</strong></p>
+      <button class="choice-btn" id="cSpend18">
+        <strong>Spend it by 18</strong>
+        <small>Until 18, the $120 and leftover cash go to savings (no growth).</small>
+      </button>
+      <button class="choice-btn" id="cLeave">
+        <strong>Leave it alone</strong>
+        <small>It all gets invested right away (7%/yr average).</small>
+      </button>
+      <button class="choice-btn" id="cHalf">
+        <strong>Some of each</strong>
+        <small>Half in savings, half invested.</small>
+      </button>
+      <div class="note">Uses 7% a year, roughly the long-run average for US stocks after inflation. Growth isn't guaranteed and you can lose money. Prices and pay are examples.</div>
+    `);
+    const pick = (plan, label) => {
+      state.plan = plan;
+      state.phase = 'play';
+      state.pathLog.push(`Age 15: Chose "${label}" with $120.`);
+      sfxSave();
+      closeModal();
+    };
+    document.getElementById('cSpend18').onclick = () => pick('spend18', 'Spend it by 18');
+    document.getElementById('cLeave').onclick = () => pick('leave', 'Leave it alone');
+    document.getElementById('cHalf').onclick = () => pick('half', 'Some of each');
+  }
+
+  function openPlaceModal(id) {
+    if (id === 'park') {
+      state.parkVisitedThisYear = true;
+      state.goodTimes += 15;
+      sfxSave();
+      openModal(`
+        <h2>🌳 Leo Ryan Park</h2>
+        <p>You hung out by the lagoon with friends. Best part? It's <strong>$0</strong> and adds <strong>+15 Good times</strong>!</p>
+        <button class="btn btn-go" style="width:100%" id="closeM">Back to town</button>
+      `);
+      document.getElementById('closeM').onclick = closeModal;
+      return;
+    }
+
+    if (FOOD_OPTIONS[id]) {
+      const o = FOOD_OPTIONS[id];
+      const curIdx = state.repeating[id];
+      const curCost = o.unit * o.freqs[curIdx].perYear;
+      const pills = o.freqs.map((f, idx) => {
+        const yrCost = o.unit * f.perYear;
+        return `<button class="pill ${idx === curIdx ? 'active' : ''}" data-idx="${idx}">${f.label} (${fmt(yrCost)}/yr)</button>`;
+      }).join('');
+      const unitFut = futureAt65(o.unit, state.age);
+      openModal(`
+        <h2>${o.name}</h2>
+        <p>${fmt(o.unit)} each time (if invested at age ${state.age}, one ${fmt(o.unit)} visit could be <strong>${fmt(unitFut)}</strong> at 65).</p>
+        <p>Repeating costs carry over each year until you change them:</p>
+        <div class="pill-group" id="freqPills">${pills}</div>
+        <p style="margin-top:10px; font-weight:700; color:#0f172a;">Current cost: ${fmt(curCost)} a year</p>
+        <button class="btn btn-blue" style="width:100%; margin-top:8px;" id="closeM">Done</button>
+      `);
+      document.querySelectorAll('#freqPills .pill').forEach(btn => {
+        btn.onclick = () => {
+          const newIdx = Number(btn.dataset.idx);
+          const oldCost = o.unit * o.freqs[state.repeating[id]].perYear;
+          const newCost = o.unit * o.freqs[newIdx].perYear;
+          const delta = newCost - oldCost;
+          if (delta > cashLeft()) {
+            showToast("Not enough cash left this year!");
+            return;
+          }
+          state.repeating[id] = newIdx;
+          if (newCost < oldCost) { sfxSave(); showToast(`Saved ${fmt(oldCost - newCost)} a year!`); }
+          else if (newCost > oldCost) { sfxSpend(id); state.goodTimes += o.gt; }
+          updateHUD();
+          openPlaceModal(id);
+        };
+      });
+      document.getElementById('closeM').onclick = closeModal;
+      return;
+    }
+
+    if (id === 'target' || id === 'ps') {
+      const list = id === 'target' ? TARGET_ITEMS : PS_ITEMS;
+      const title = id === 'target' ? '🎯 Target' : '📱 PS Store';
+      const rows = list.map(item => {
+        const disabled = item.price > cashLeft() || (item.onceEver && state.hasConsole) || (item.oncePerYear && state.hasOnlineThisYear);
+        const tag = (item.onceEver && state.hasConsole) ? 'Owned' : (item.oncePerYear && state.hasOnlineThisYear) ? 'Active' : `Buy ${fmt(item.price)}`;
+        const fut = futureAt65(item.price, state.age);
+        return `
+          <div class="item-row">
+            <div class="item-info">
+              <strong>${item.name}</strong>
+              <span class="future">Could be ${fmt(fut)} at 65</span>
+              <span class="gt">+${item.gt} Good times</span>
+            </div>
+            <button class="buy-btn" data-id="${item.id}" ${disabled ? 'disabled' : ''}>${tag}</button>
+          </div>
+        `;
+      }).join('');
+      openModal(`
+        <h2>${title}</h2>
+        <p>Cash left this year: <strong>${fmt(cashLeft())}</strong></p>
+        ${rows}
+        <button class="btn btn-blue" style="width:100%; margin-top:10px;" id="closeM">Done</button>
+      `);
+      document.querySelectorAll('.buy-btn').forEach(btn => {
+        btn.onclick = () => {
+          const item = list.find(x => x.id === btn.dataset.id);
+          if (!item || item.price > cashLeft()) return;
+          state.oneTimeSpentThisYear += item.price;
+          state.spentByPlace[id] += item.price;
+          state.futureByPlace[id] += futureAt65(item.price, state.age);
+          state.goodTimes += item.gt;
+          if (item.onceEver) state.hasConsole = true;
+          if (item.oncePerYear) state.hasOnlineThisYear = true;
+          sfxSpend(id);
+          showToast(`Bought ${item.name} (+${item.gt} Good times)`);
+          updateHUD();
+          openPlaceModal(id);
+        };
+      });
+      document.getElementById('closeM').onclick = closeModal;
+    }
+  }
+
+  function finishYear() {
+    const ageNow = state.age;
+    // Record repeating spending
+    for (const k of Object.keys(FOOD_OPTIONS)) {
+      const o = FOOD_OPTIONS[k];
+      const cost = o.unit * o.freqs[state.repeating[k]].perYear;
+      if (cost > 0) {
+        state.spentByPlace[k] += cost;
+        state.futureByPlace[k] += futureAt65(cost, ageNow);
+        state.goodTimes += o.gt * (state.repeating[k] + 1);
+      }
+    }
+    const leftover = cashLeft();
+
+    // Grow invested first
+    let r = BASE_RETURN;
+    if (state.reboundLeft > 0) { r = REBOUND_GAIN; state.reboundLeft--; }
+    state.invested *= (1 + r);
+
+    // Put leftover away
+    if (ageNow < 18) {
+      if (state.plan === 'spend18') state.savings += leftover;
+      else if (state.plan === 'leave') state.invested += leftover;
+      else { state.invested += leftover / 2; state.savings += leftover / 2; }
+    } else {
+      state.invested += leftover;
+    }
+    if (leftover > 0) sfxFanfare();
+    state.age++;
+    state.oneTimeSpentThisYear = 0;
+    state.hasOnlineThisYear = false;
+    state.parkVisitedThisYear = false;
+    state.cashTotal = 1500 + (state.age >= 16 ? 2500 : 0);
+
+    // Age 18 decision
+    if (state.age === 18 && state.savings > 0) {
+      updateHUD();
+      openModal(`
+        <h2>🎉 Happy 18th Birthday!</h2>
+        <p>You have <strong>${fmt(state.savings)}</strong> in savings and <strong>${fmt(state.invested)}</strong> invested.</p>
+        <p>From now on, all leftover cash gets invested. What do you want to do with your savings?</p>
+        <button class="choice-btn" id="sLeave"><strong>Leave it all</strong><small>Move all ${fmt(state.savings)} into investments.</small></button>
+        <button class="choice-btn" id="sHalf"><strong>Take half</strong><small>Keep ${fmt(state.savings / 2)} in savings, invest the rest.</small></button>
+        <button class="choice-btn" id="sAll"><strong>Take it all</strong><small>Keep it in savings (no growth) for now.</small></button>
+      `);
+      document.getElementById('sLeave').onclick = () => {
+        state.invested += state.savings; state.savings = 0;
+        state.pathLog.push('Age 18: Invested all savings.');
+        sfxSave(); afterYearChecks();
+      };
+      document.getElementById('sHalf').onclick = () => {
+        const h = state.savings / 2; state.invested += h; state.savings -= h;
+        state.pathLog.push('Age 18: Invested half of savings.');
+        sfxSave(); afterYearChecks();
+      };
+      document.getElementById('sAll').onclick = () => {
+        state.pathLog.push('Age 18: Kept all savings in cash.');
+        afterYearChecks();
+      };
+      return;
+    }
+    afterYearChecks();
+  }
+
+  function afterYearChecks() {
+    // Market crash at 19 or 20
+    if (state.age === state.crashAge && !state.crashDone && state.invested > 0) {
+      state.crashDone = true;
+      const before = state.invested;
+      state.invested *= (1 + CRASH_DROP);
+      state.reboundLeft = 2;
+      sfxThunder();
+      updateHUD();
+      openModal(`
+        <h2>⛈️ Market Drop!</h2>
+        <p>As you turned <strong>${state.age}</strong>, the stock market dropped <strong>32%</strong>.</p>
+        <p>Your investments fell from <strong>${fmt(before)}</strong> to <strong>${fmt(state.invested)}</strong>.</p>
+        <button class="choice-btn" id="stayPut"><strong>Do nothing (stay invested)</strong><small>Keep your shares and ride out the storm.</small></button>
+        <button class="choice-btn" id="sellAll"><strong>Sell everything to savings</strong><small>Lock in ${fmt(state.invested)} as cash. You can move it back later.</small></button>
+      `);
+      document.getElementById('stayPut').onclick = () => {
+        state.pathLog.push(`Age ${state.age}: Stayed invested during the 32% drop.`);
+        closeModal();
+        if (state.age >= 22) showEnding();
+      };
+      document.getElementById('sellAll').onclick = () => {
+        state.savings += state.invested; state.invested = 0; state.soldInCrash = true;
+        state.pathLog.push(`Age ${state.age}: Sold everything to savings during the 32% drop.`);
+        sfxSpend('ps');
+        closeModal();
+        if (state.age >= 22) showEnding();
+      };
+      return;
+    }
+    closeModal();
+    if (state.age >= 22) showEnding();
+    else showToast(`Welcome to age ${state.age}! +${fmt(state.cashTotal)}`);
+  }
+
+  function showEnding() {
+    state.phase = 'end';
+    const total = state.invested + state.savings;
+    const names = { chipotle: 'Chipotle', starbird: 'Starbird', pjcc: 'PJCC', lyft: 'Lyft', target: 'Target', ps: 'PS Store' };
+    const tableRows = Object.keys(names).map(k => `
+      <tr>
+        <td>${names[k]}</td>
+        <td class="num">${fmt(state.spentByPlace[k])}</td>
+        <td class="num" style="color:#15803d;font-weight:600">${fmt(state.futureByPlace[k])}</td>
+      </tr>
+    `).join('');
+    const logHtml = state.pathLog.map(l => `<li>${l}</li>`).join('');
+
+    openModal(`
+      <h2>🏁 Age 22 Summary</h2>
+      <div class="badge-grid">
+        <div class="badge"><span>Total at 22</span><strong>${fmt(total)}</strong></div>
+        <div class="badge"><span>Good times</span><strong style="color:#7c3aed">${state.goodTimes}</strong></div>
+      </div>
+      <div class="slider-box">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
+          <span>Monthly investing after 22:</span>
+          <span id="slVal">${fmt(state.endMonthly)}/mo</span>
+        </div>
+        <input type="range" id="endSlider" min="0" max="1500" step="25" value="${state.endMonthly}">
+        <div id="hitMillion" style="font-size:13px;font-weight:800;text-align:center;color:#0f172a;margin-top:4px;"></div>
+        <div class="ms-grid" id="msGrid"></div>
+      </div>
+      <h3>Where your money went</h3>
+      <table class="summary">
+        <tr><th>Place</th><th class="num">Spent</th><th class="num">At 65</th></tr>
+        ${tableRows}
+      </table>
+      <h3>Your path</h3>
+      <ul style="font-size:11.5px;color:#334155;padding-left:18px;margin:4px 0;">${logHtml}</ul>
+      <button class="btn btn-go" style="width:100%;margin-top:10px;" id="playAgainBtn">Play again</button>
+      <div class="note">Uses 7% a year, roughly the long-run average for US stocks after inflation. Growth isn't guaranteed and you can lose money. Prices and pay are examples.</div>
+    `);
+
+    const updateEndCalc = () => {
+      const m = Number(document.getElementById('endSlider').value);
+      state.endMonthly = m;
+      document.getElementById('slVal').textContent = `${fmt(m)}/mo`;
+      const hit1M = projectAgeForTarget(22, state.invested, state.savings, state.plan, m * 12, 1000000, false);
+      document.getElementById('hitMillion').textContent = `$1,000,000 at age ${formatAgeMonths(hit1M)}`;
+      const msList = [10000, 50000, 100000, 250000, 500000];
+      document.getElementById('msGrid').innerHTML = msList.map(t => {
+        const a = projectAgeForTarget(22, state.invested, state.savings, state.plan, m * 12, t, false);
+        return `<div class="ms">$${t/1000}K<strong>${formatAgeMonths(a)}</strong></div>`;
+      }).join('');
+    };
+    document.getElementById('endSlider').oninput = updateEndCalc;
+    updateEndCalc();
+    document.getElementById('playAgainBtn').onclick = resetGame;
+  }
+
+  function resetGame() {
+    state = defaultState();
+    player.x = 690; player.y = 610;
+    updateHUD();
+    showStartModal();
+  }
+
+  // ==================== INPUT ====================
+  const keys = {};
+  window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  const joyZone = document.getElementById('joystickZone');
+  const joyKnob = document.getElementById('joystickKnob');
+  let joyVec = { x: 0, y: 0 }, joyActive = false, joyTouchId = null;
+  function handleJoy(clientX, clientY) {
+    const r = joyZone.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = clientX - cx, dy = clientY - cy;
+    const max = 35;
+    const dist = Math.hypot(dx, dy);
+    if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
+    joyKnob.style.left = (33 + dx) + 'px';
+    joyKnob.style.top = (33 + dy) + 'px';
+    joyVec.x = dx / max; joyVec.y = dy / max;
+  }
+  function endJoy() {
+    joyActive = false; joyTouchId = null; joyVec.x = 0; joyVec.y = 0;
+    joyKnob.style.left = '33px'; joyKnob.style.top = '33px';
+  }
+  joyZone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    joyActive = true; joyTouchId = t.identifier;
+    handleJoy(t.clientX, t.clientY);
+  }, { passive: false });
+  joyZone.addEventListener('touchmove', e => {
+    if (!joyActive) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) { handleJoy(t.clientX, t.clientY); break; }
+    }
+  }, { passive: false });
+  joyZone.addEventListener('touchend', e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) { endJoy(); break; }
+    }
+  });
+  joyZone.addEventListener('touchcancel', endJoy);
+  joyZone.addEventListener('mousedown', e => { joyActive = true; handleJoy(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', e => { if (joyActive) handleJoy(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { if (joyActive) endJoy(); });
+
+  // Buttons
+  document.getElementById('muteBtn').onclick = () => {
+    muted = !muted;
+    document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
+  };
+  document.getElementById('phoneBtn').onclick = () => { if (state.phase === 'play') openPlaceModal('ps'); };
+  document.getElementById('finishYearBtn').onclick = () => { if (state.phase === 'play') finishYear(); };
+  document.getElementById('startOverBtn').onclick = resetGame;
+  document.getElementById('moveSavingsBtn').onclick = () => {
+    if (state.savings <= 0) return;
+    state.invested += state.savings;
+    state.pathLog.push(`Age ${state.age}: Moved ${fmt(state.savings)} from savings to investments.`);
+    state.savings = 0;
+    sfxSave();
+    showToast('Moved savings into investments!');
+    updateHUD();
+  };
+
+  let nearbyBuilding = null;
+  document.getElementById('goInBtn').onclick = () => {
+    if (nearbyBuilding && state.phase === 'play') openPlaceModal(nearbyBuilding.id);
+  };
+
+  // ==================== CANVAS RENDER ====================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * devicePixelRatio;
+    canvas.height = rect.height * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastT = 0;
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastT) / 1000 || 0.016);
+    lastT = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function update(dt) {
+    if (state.phase === 'play' && overlay.classList.contains('hidden')) {
+      let ix = joyVec.x, iy = joyVec.y;
+      if (keys['arrowleft'] || keys['a']) ix -= 1;
+      if (keys['arrowright'] || keys['d']) ix += 1;
+      if (keys['arrowup'] || keys['w']) iy -= 1;
+      if (keys['arrowdown'] || keys['s']) iy += 1;
+      const len = Math.hypot(ix, iy);
+      if (len > 1) { ix /= len; iy /= len; }
+      player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + ix * player.speed * dt));
+      player.y = Math.max(120, Math.min(WORLD_H - 40, player.y + iy * player.speed * dt));
+      if (len > 0.1) player.walkT += dt * 10;
+    }
+
+    // Moving cars
+    for (const c of cars) {
+      c.x += c.dir * c.speed * dt;
+      if (c.dir > 0 && c.x > WORLD_W + 60) c.x = -60;
+      if (c.dir < 0 && c.x < -60) c.x = WORLD_W + 60;
+    }
+
+    // Coins
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const k = coins[i];
+      k.x += k.vx * dt; k.y += k.vy * dt; k.vy += 320 * dt; k.life -= dt * 1.1;
+      if (k.life <= 0) coins.splice(i, 1);
+    }
+
+    // Check nearby building
+    nearbyBuilding = null;
+    let bestD = 9999;
+    for (const b of BUILDINGS) {
+      const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+      const d = Math.hypot(player.x - bx, player.y - by);
+      const reach = Math.max(b.w, b.h) * 0.62 + 38;
+      if (d < reach && d < bestD) { bestD = d; nearbyBuilding = b; }
+    }
+    const goBtn = document.getElementById('goInBtn');
+    if (nearbyBuilding && state.phase === 'play') {
+      goBtn.classList.remove('hidden');
+      goBtn.textContent = `Go in: ${nearbyBuilding.label}`;
+    } else {
+      goBtn.classList.add('hidden');
+    }
+  }
+
+  function draw() {
+    const vw = canvas.width / devicePixelRatio;
+    const vh = canvas.height / devicePixelRatio;
+    const camX = Math.max(0, Math.min(WORLD_W - vw, player.x - vw / 2));
+    const camY = Math.max(0, Math.min(WORLD_H - vh, player.y - vh / 2));
+
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    // Grass base
+    ctx.fillStyle = '#86efac';
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Foster City Lagoon
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.roundRect(560, 680, 320, 340, 48);
+    ctx.fill();
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Foster City Lagoon', 720, 860);
+
+    // Main horizontal street (E. Hillsdale Blvd)
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 380, WORLD_W, 90);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([18, 14]);
+    ctx.beginPath(); ctx.moveTo(0, 425); ctx.lineTo(WORLD_W, 425); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Vertical street (Shell Blvd)
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(600, 0, 80, 650);
+
+    // Sidewalks
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(0, 366, WORLD_W, 14);
+    ctx.fillRect(0, 470, WORLD_W, 14);
+
+    // Moving cars
+    for (const c of cars) {
+      ctx.fillStyle = c.color;
+      ctx.beginPath(); ctx.roundRect(c.x - 22, c.y - 11, 44, 22, 6); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(c.x - 10, c.y - 8, 20, 16);
+    }
+
+    // Buildings
+    for (const b of BUILDINGS) {
+      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      ctx.beginPath(); ctx.roundRect(b.x + 6, b.y + 8, b.w, b.h, 14); ctx.fill();
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 14); ctx.fill();
+      ctx.fillStyle = b.roof;
+      ctx.beginPath(); ctx.roundRect(b.x + 6, b.y + 6, b.w - 12, b.h - 22, 10); ctx.fill();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${b.emoji} ${b.label}`, b.x + b.w / 2, b.y + b.h / 2 + 4);
+      if (nearbyBuilding && nearbyBuilding.id === b.id) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6, 16); ctx.stroke();
+      }
+    }
+
+    // Benjamin (curly dark brown hair, warm skin, white crew-neck T-shirt, walking animation)
+    const swing = Math.sin(player.walkT) * 5;
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(player.x, player.y + 18, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // Legs
+    ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(player.x - 5, player.y + 6); ctx.lineTo(player.x - 5, player.y + 16 + swing); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(player.x + 5, player.y + 6); ctx.lineTo(player.x + 5, player.y + 16 - swing); ctx.stroke();
+    // White crew-neck T-shirt + arms
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(player.x - 11, player.y - 10, 22, 18, 5); ctx.fill(); ctx.stroke();
+    // Neck
+    ctx.fillStyle = '#d9a47f';
+    ctx.fillRect(player.x - 3.5, player.y - 13, 7, 5);
+    // Ears
+    ctx.fillStyle = '#d9a47f';
+    ctx.beginPath(); ctx.arc(player.x - 10, player.y - 20, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(player.x + 10, player.y - 20, 2.8, 0, Math.PI * 2); ctx.fill();
+    // Head
+    ctx.fillStyle = '#e2ae88';
+    ctx.beginPath(); ctx.arc(player.x, player.y - 20, 10.5, 0, Math.PI * 2); ctx.fill();
+    // Thick dark eyebrows
+    ctx.strokeStyle = '#241811'; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(player.x - 6, player.y - 22.5); ctx.lineTo(player.x - 2, player.y - 23); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(player.x + 2, player.y - 23); ctx.lineTo(player.x + 6, player.y - 22.5); ctx.stroke();
+    // Hazel eyes
+    ctx.fillStyle = '#4b3621';
+    ctx.beginPath(); ctx.arc(player.x - 3.8, player.y - 19.5, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(player.x + 3.8, player.y - 19.5, 1.4, 0, Math.PI * 2); ctx.fill();
+    // Smile
+    ctx.strokeStyle = '#9a5b4a'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(player.x, player.y - 16.5, 3, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    // Full curly dark brown hair with soft fringe
+    ctx.fillStyle = '#241811';
+    [
+      [-9, -24, 4.6], [-5, -28.5, 5], [0, -30, 5.2], [5, -28.5, 5], [9, -24, 4.6],
+      [-10.5, -21, 3.8], [10.5, -21, 3.8], [-5, -25.5, 4.2], [0, -25.8, 4.4], [5, -25.5, 4.2]
+    ].forEach(([dx, dy, r]) => {
+      ctx.beginPath(); ctx.arc(player.x + dx, player.y + dy, r, 0, Math.PI * 2); ctx.fill();
+    });
+    // Subtle curl highlights
+    ctx.fillStyle = '#3b281d';
+    [[-3, -29, 2.2], [3, -28, 2.2], [0, -27, 2]].forEach(([dx, dy, r]) => {
+      ctx.beginPath(); ctx.arc(player.x + dx, player.y + dy, r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.restore();
+
+    // Flying coins (screen space)
+    for (const k of coins) {
+      ctx.globalAlpha = Math.max(0, k.life);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(k.x, k.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ==================== BOOT ====================
+  state = defaultState();
+  updateHUD();
+  showStartModal();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
